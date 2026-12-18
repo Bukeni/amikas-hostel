@@ -3,21 +3,44 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class LoginRequest(BaseModel):
+    username: str = Field(min_length=3, max_length=50)
     password: str = Field(min_length=8)
 
 
 class LoginResponse(BaseModel):
     access_token: str
     expires_in: int
+    must_change_password: bool = False
+
+
+class AdminCreate(BaseModel):
+    username: str = Field(min_length=3, max_length=50)
+    display_name: str = Field(min_length=2, max_length=120)
+    password: str = Field(min_length=8, max_length=128)
+
+
+class AdminPasswordChange(BaseModel):
+    current_password: str = Field(min_length=8, max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class AdminAccountResponse(BaseModel):
+    id: str
+    username: str
+    display_name: str
+    is_primary: bool
+    password_changed: bool
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
 
 
 class TenantRegistrationRequest(BaseModel):
     username: str = Field(min_length=3, max_length=50)
-    password: str = Field(min_length=8, max_length=128)
     room_number: str = Field(min_length=1, max_length=20)
     id_number: str = Field(min_length=3, max_length=50)
     phone: str = Field(min_length=9, max_length=20)
@@ -25,7 +48,12 @@ class TenantRegistrationRequest(BaseModel):
 
 class TenantLoginRequest(BaseModel):
     username: str = Field(min_length=3, max_length=50)
-    password: str = Field(min_length=8, max_length=128)
+    password: str = Field(min_length=4, max_length=128)
+
+
+class TenantPasswordChange(BaseModel):
+    current_password: str = Field(min_length=4, max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)
 
 
 class NoticeCreate(BaseModel):

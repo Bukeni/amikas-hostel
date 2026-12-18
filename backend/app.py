@@ -9,6 +9,7 @@ from typing import Optional
 
 import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
@@ -18,6 +19,7 @@ from sqlalchemy.orm import Session
 from backend.config import Settings
 from backend.database import Base, make_engine, make_session_factory
 from backend.models import (
+    AdminAccount,
     AdminSession,
     HostelNotice,
     MpesaRequest,
@@ -30,6 +32,9 @@ from backend.models import (
 )
 from backend.mpesa import MpesaClient
 from backend.schemas import (
+    AdminAccountResponse,
+    AdminCreate,
+    AdminPasswordChange,
     ChargeCreate,
     ChargeResponse,
     DashboardResponse,
@@ -43,6 +48,7 @@ from backend.schemas import (
     TenantMessageCreate,
     TenantMessageResponse,
     TenantRegistrationRequest,
+    TenantPasswordChange,
     TenantRelease,
     TenantResponse,
     TermsAccept,
@@ -56,6 +62,13 @@ Base.metadata.create_all(engine)
 
 app = FastAPI(title="Amikas Hostel", version="1.0.0")
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
+)
 
 
 def db_session() -> Session:
@@ -73,7 +86,7 @@ def token_hash(token: str) -> str:
 def password_hash(password: str) -> str:
     salt = secrets.token_hex(16)
     digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), 100_000)
-    return f"{salt}:${digest.hex()}"
+    return f"{salt}:{digest.hex()}"
 
 
 def verify_password(password: str, stored: str) -> bool:
@@ -90,7 +103,10 @@ def require_admin(authorization: Optional[str] = Header(default=None), db: Sessi
     expires_at = session.expires_at.replace(tzinfo=timezone.utc) if session else None
     if expires_at is None or expires_at <= datetime.now(timezone.utc):
         raise HTTPException(status_code=401, detail="Admin session expired.")
-    return session
+    account = db.get(AdminAccount, session.admin_account_id)
+    if account is None:
+        raise HTTPException(status_code=401, detail="Admin account not found.")
+    return account
 
 
 def require_tenant(authorization: Optional[str] = Header(default=None), db: Session = Depends(db_session)):
@@ -113,6 +129,20 @@ def seed_rooms(db: Session) -> None:
         db.commit()
 
 
+def seed_default_admin(db: Session) -> None:
+    if db.scalar(select(func.count()).select_from(AdminAccount)) == 0:
+        db.add(
+            AdminAccount(
+                username="admin",
+                display_name="Amikas Admin",
+                password_hash=password_hash(settings.admin_password),
+                is_primary=True,
+                password_changed=False,
+            )
+        )
+        db.commit()
+
+
 def mark_overdue(db: Session) -> None:
     charges = db.scalars(
         select(RentCharge).where(
@@ -128,11 +158,17 @@ def mark_overdue(db: Session) -> None:
 
 with SessionFactory() as db:
     seed_rooms(db)
+    seed_default_admin(db)
 
 
 @app.get("/", response_class=HTMLResponse)
 def dashboard_page():
     return FileResponse(ROOT / "templates" / "index.html")
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
 
 
 @app.get("/terms", response_class=HTMLResponse)
@@ -142,13 +178,24 @@ def terms_page():
 
 @app.post("/api/auth/login", response_model=LoginResponse)
 def login(payload: LoginRequest, db: Session = Depends(db_session)):
-    if not hmac.compare_digest(payload.password, settings.admin_password):
-        raise HTTPException(status_code=401, detail="Invalid admin password.")
+    account = db.scalar(select(AdminAccount).where(AdminAccount.username == payload.username.lower()))
+    if account is None or not verify_password(payload.password, account.password_hash):
+        raise HTTPException(status_code=401, detail="Invalid admin username or password.")
     token = secrets.token_urlsafe(32)
     expires = datetime.now(timezone.utc) + timedelta(hours=8)
-    db.add(AdminSession(token_hash=token_hash(token), expires_at=expires))
+    db.add(
+        AdminSession(
+            token_hash=token_hash(token),
+            admin_account_id=account.id,
+            expires_at=expires,
+        )
+    )
     db.commit()
-    return LoginResponse(access_token=token, expires_in=8 * 60 * 60)
+    return LoginResponse(
+        access_token=token,
+        expires_in=8 * 60 * 60,
+        must_change_password=not account.password_changed,
+    )
 
 
 @app.get("/api/dashboard", response_model=DashboardResponse)
@@ -174,6 +221,53 @@ def dashboard(db: Session = Depends(db_session), _admin=Depends(require_admin)):
     )
 
 
+@app.get("/api/admin/accounts", response_model=list[AdminAccountResponse])
+def admin_accounts(
+    db: Session = Depends(db_session),
+    _admin=Depends(require_admin),
+):
+    return db.scalars(select(AdminAccount).order_by(AdminAccount.created_at)).all()
+
+
+@app.post("/api/admin/accounts", response_model=AdminAccountResponse)
+def create_admin(
+    payload: AdminCreate,
+    account: AdminAccount = Depends(require_admin),
+    db: Session = Depends(db_session),
+):
+    if not account.is_primary:
+        raise HTTPException(status_code=403, detail="Only the primary admin can add administrators.")
+    if db.scalar(select(AdminAccount).where(AdminAccount.username == payload.username.lower())):
+        raise HTTPException(status_code=409, detail="That admin username is already taken.")
+    new_account = AdminAccount(
+        username=payload.username.lower(),
+        display_name=payload.display_name,
+        password_hash=password_hash(payload.password),
+        is_primary=False,
+        password_changed=True,
+    )
+    db.add(new_account)
+    db.commit()
+    db.refresh(new_account)
+    return new_account
+
+
+@app.post("/api/admin/password/change")
+def change_admin_password(
+    payload: AdminPasswordChange,
+    account: AdminAccount = Depends(require_admin),
+    db: Session = Depends(db_session),
+):
+    if not verify_password(payload.current_password, account.password_hash):
+        raise HTTPException(status_code=401, detail="Current password is incorrect.")
+    if payload.current_password == payload.new_password:
+        raise HTTPException(status_code=400, detail="New password must be different.")
+    account.password_hash = password_hash(payload.new_password)
+    account.password_changed = True
+    db.commit()
+    return {"changed": True}
+
+
 @app.post("/api/tenant/register", response_model=LoginResponse)
 def register_tenant(payload: TenantRegistrationRequest, db: Session = Depends(db_session)):
     tenant = db.scalar(
@@ -194,7 +288,8 @@ def register_tenant(payload: TenantRegistrationRequest, db: Session = Depends(db
     account = TenantAccount(
         tenant_id=tenant.id,
         username=payload.username.lower(),
-        password_hash=password_hash(payload.password),
+        password_hash=password_hash("user"),
+        password_changed=False,
     )
     db.add(account)
     db.commit()
@@ -214,7 +309,27 @@ def issue_tenant_session(account: TenantAccount, db: Session) -> LoginResponse:
     expires = datetime.now(timezone.utc) + timedelta(hours=8)
     db.add(TenantSession(token_hash=token_hash(token), tenant_account_id=account.id, expires_at=expires))
     db.commit()
-    return LoginResponse(access_token=token, expires_in=8 * 60 * 60)
+    return LoginResponse(
+        access_token=token,
+        expires_in=8 * 60 * 60,
+        must_change_password=not account.password_changed,
+    )
+
+
+@app.post("/api/tenant/password/change")
+def change_tenant_password(
+    payload: TenantPasswordChange,
+    account: TenantAccount = Depends(require_tenant),
+    db: Session = Depends(db_session),
+):
+    if not verify_password(payload.current_password, account.password_hash):
+        raise HTTPException(status_code=401, detail="Current password is incorrect.")
+    if payload.current_password == payload.new_password:
+        raise HTTPException(status_code=400, detail="New password must be different.")
+    account.password_hash = password_hash(payload.new_password)
+    account.password_changed = True
+    db.commit()
+    return {"changed": True}
 
 
 @app.get("/api/tenant/me")

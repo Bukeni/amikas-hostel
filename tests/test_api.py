@@ -6,7 +6,8 @@ from fastapi.testclient import TestClient
 TEST_DB = Path("/tmp/amikas-hostel-test.db")
 TEST_DB.unlink(missing_ok=True)
 os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB}"
-os.environ["ADMIN_PASSWORD"] = "test-admin-password"
+os.environ["ADMIN_PASSWORD"] = "Admin123"
+os.environ["CORS_ORIGINS"] = "https://bukeni.github.io"
 
 from backend.app import app
 
@@ -15,7 +16,7 @@ client = TestClient(app)
 
 
 def login():
-    response = client.post("/api/auth/login", json={"password": "test-admin-password"})
+    response = client.post("/api/auth/login", json={"username": "admin", "password": "Admin123"})
     assert response.status_code == 200
     return {"Authorization": f"Bearer {response.json()['access_token']}"}
 
@@ -29,6 +30,65 @@ def test_seeded_rooms_and_dashboard():
     dashboard = client.get("/api/dashboard", headers=headers)
     assert dashboard.status_code == 200
     assert dashboard.json()["available_rooms"] == 28
+
+
+def test_health_and_cors():
+    health = client.get("/health")
+    assert health.status_code == 200
+    assert health.json()["status"] == "ok"
+
+    cors = client.options(
+        "/api/auth/login",
+        headers={
+            "Origin": "https://bukeni.github.io",
+            "Access-Control-Request-Method": "POST",
+        },
+    )
+    assert cors.status_code == 200
+
+
+def test_admin_account_management_and_password_change():
+    headers = login()
+    accounts = client.get("/api/admin/accounts", headers=headers)
+    assert accounts.status_code == 200
+    assert accounts.json()[0]["username"] == "admin"
+
+    created = client.post(
+        "/api/admin/accounts",
+        headers=headers,
+        json={
+            "username": "manager",
+            "display_name": "Amikas Manager",
+            "password": "Manager123",
+        },
+    )
+    assert created.status_code == 200
+
+    changed = client.post(
+        "/api/admin/password/change",
+        headers=headers,
+        json={"current_password": "Admin123", "new_password": "NewAdmin123"},
+    )
+    assert changed.status_code == 200
+
+    old_login = client.post(
+        "/api/auth/login",
+        json={"username": "admin", "password": "Admin123"},
+    )
+    assert old_login.status_code == 401
+
+    new_login = client.post(
+        "/api/auth/login",
+        json={"username": "admin", "password": "NewAdmin123"},
+    )
+    assert new_login.status_code == 200
+
+    restored = client.post(
+        "/api/admin/password/change",
+        headers={"Authorization": f"Bearer {new_login.json()['access_token']}"},
+        json={"current_password": "NewAdmin123", "new_password": "Admin123"},
+    )
+    assert restored.status_code == 200
 
 
 def test_admit_and_release_tenant():
@@ -115,7 +175,6 @@ def test_tenant_account_approval_login_and_feedback():
         "/api/tenant/register",
         json={
             "username": "grace",
-            "password": "tenant-password",
             "room_number": "3",
             "id_number": "11223344",
             "phone": "0712345677",
@@ -130,7 +189,6 @@ def test_tenant_account_approval_login_and_feedback():
         "/api/tenant/register",
         json={
             "username": "grace",
-            "password": "tenant-password",
             "room_number": "3",
             "id_number": "11223344",
             "phone": "0712345677",
@@ -138,6 +196,21 @@ def test_tenant_account_approval_login_and_feedback():
     )
     assert registration.status_code == 200
     tenant_headers = {"Authorization": f"Bearer {registration.json()['access_token']}"}
+    assert registration.json()["must_change_password"] is True
+
+    tenant_login = client.post(
+        "/api/tenant/login",
+        json={"username": "grace", "password": "user"},
+    )
+    assert tenant_login.status_code == 200
+    tenant_headers = {"Authorization": f"Bearer {tenant_login.json()['access_token']}"}
+
+    changed = client.post(
+        "/api/tenant/password/change",
+        headers=tenant_headers,
+        json={"current_password": "user", "new_password": "TenantNew123"},
+    )
+    assert changed.status_code == 200
 
     tenant_page = client.get("/api/tenant/me", headers=tenant_headers)
     assert tenant_page.status_code == 200

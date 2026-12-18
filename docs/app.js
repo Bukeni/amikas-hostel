@@ -1,7 +1,10 @@
 const demoKey = "amikas-demo-state";
+const API_BASE =
+  location.hostname === "bukeni.github.io"
+    ? "https://amikas-hostel-api.onrender.com"
+    : "http://127.0.0.1:8000";
 const demoMode = () =>
   sessionStorage.getItem("amikas-demo") === "true" ||
-  location.hostname.endsWith("github.io") ||
   location.port === "4173";
 
 const seedDemo = () => ({
@@ -275,7 +278,7 @@ const demoApi = async (path, options = {}) => {
 const api = async (path, options = {}) => {
   if (demoMode()) return demoApi(path, options);
   const token = sessionStorage.getItem("amikas-token");
-  const response = await fetch(path, {
+  const response = await fetch(`${API_BASE}${path}`, {
     ...options,
     headers: {
       "Content-Type": "application/json",
@@ -335,12 +338,13 @@ const enterTenant = async () => {
 
 document.querySelector("#admin-login-form").addEventListener("submit", async event => {
   event.preventDefault();
-  const password = new FormData(event.target).get("password");
+  const data = Object.fromEntries(new FormData(event.target));
   try {
-    const data = await api("/api/auth/login", { method: "POST", body: JSON.stringify({ password }) });
-    sessionStorage.setItem("amikas-token", data.access_token);
+    const response = await api("/api/auth/login", { method: "POST", body: JSON.stringify(data) });
+    sessionStorage.setItem("amikas-token", response.access_token);
     sessionStorage.setItem("amikas-role", "admin");
     await enterAdmin();
+    if (response.must_change_password) activateAdminView("admin-settings");
   } catch (error) {
     document.querySelector("#login-error").textContent = error.message;
   }
@@ -354,6 +358,7 @@ document.querySelector("#tenant-login-form").addEventListener("submit", async ev
     sessionStorage.setItem("amikas-token", response.access_token);
     sessionStorage.setItem("amikas-role", "tenant");
     await enterTenant();
+    if (response.must_change_password) activateTenantView("tenant-settings");
   } catch (error) {
     document.querySelector("#login-error").textContent = error.message;
   }
@@ -367,24 +372,10 @@ document.querySelector("#tenant-registration").addEventListener("submit", async 
     sessionStorage.setItem("amikas-token", response.access_token);
     sessionStorage.setItem("amikas-role", "tenant");
     await enterTenant();
+    if (response.must_change_password) activateTenantView("tenant-settings");
   } catch (error) {
     document.querySelector("#login-error").textContent = error.message;
   }
-});
-
-document.querySelector("#demo-admin").addEventListener("click", async () => {
-  sessionStorage.setItem("amikas-demo", "true");
-  sessionStorage.setItem("amikas-token", "admin-preview");
-  sessionStorage.setItem("amikas-role", "admin");
-  await enterAdmin();
-});
-
-document.querySelector("#demo-tenant").addEventListener("click", async () => {
-  sessionStorage.setItem("amikas-demo", "true");
-  sessionStorage.setItem("amikas-token", "tenant-preview");
-  sessionStorage.setItem("amikas-role", "tenant");
-  sessionStorage.setItem("amikas-tenant-id", "tenant-1");
-  await enterTenant();
 });
 
 document.querySelectorAll(".logout").forEach(button => button.addEventListener("click", () => {
@@ -499,8 +490,51 @@ const loadAdminNotices = async () => {
 };
 
 const refreshAdmin = async () => {
-  await Promise.all([loadAdminDashboard(), loadAdminRooms(), loadAdminTenants(), loadAdminCharges(), loadAdminMessages(), loadAdminNotices()]);
+  await Promise.all([
+    loadAdminDashboard(),
+    loadAdminRooms(),
+    loadAdminTenants(),
+    loadAdminCharges(),
+    loadAdminMessages(),
+    loadAdminNotices(),
+    loadAdminAccounts(),
+  ]);
 };
+
+const loadAdminAccounts = async () => {
+  const accounts = await api("/api/admin/accounts");
+  document.querySelector("#admin-account-list").innerHTML = accounts.length
+    ? accounts.map(account => `
+      <div class="list-row">
+        <strong>${escapeHTML(account.display_name)}</strong>
+        <span>@${escapeHTML(account.username)} · ${account.is_primary ? "Primary admin" : "Administrator"}</span>
+        <small>${account.password_changed ? "Password changed" : "Default password"}</small>
+      </div>
+    `).join("")
+    : '<div class="empty-state">No administrator accounts.</div>';
+};
+
+document.querySelector("#admin-password-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const data = Object.fromEntries(new FormData(event.target));
+  try {
+    await api("/api/admin/password/change", { method: "POST", body: JSON.stringify(data) });
+    event.target.reset();
+    await loadAdminAccounts();
+    toast("Admin password changed");
+  } catch (error) { toast(error.message); }
+});
+
+document.querySelector("#add-admin-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const data = Object.fromEntries(new FormData(event.target));
+  try {
+    await api("/api/admin/accounts", { method: "POST", body: JSON.stringify(data) });
+    event.target.reset();
+    await loadAdminAccounts();
+    toast("Administrator account created");
+  } catch (error) { toast(error.message); }
+});
 
 document.querySelector("#room-filter").addEventListener("change", loadAdminRooms);
 document.querySelector("#show-admit").addEventListener("click", () => {
@@ -652,6 +686,17 @@ document.querySelector("#feedback-form").addEventListener("submit", async event 
     await api("/api/tenant/messages", { method: "POST", body: JSON.stringify(data) });
     event.target.reset();
     toast("Message sent to Amikas management");
+  } catch (error) { toast(error.message); }
+});
+
+document.querySelector("#tenant-password-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const data = Object.fromEntries(new FormData(event.target));
+  try {
+    await api("/api/tenant/password/change", { method: "POST", body: JSON.stringify(data) });
+    event.target.reset();
+    await refreshTenant();
+    toast("Tenant password changed");
   } catch (error) { toast(error.message); }
 });
 

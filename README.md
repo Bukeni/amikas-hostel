@@ -2,11 +2,15 @@
 
 A database-backed hostel management website for 28 single rooms. It supports tenant admission and release, room availability, rent charges, terms acceptance, and M-Pesa STK Push payment prompts.
 
-## Live static preview
+## Live website and server
 
-The `docs/` directory is published as the GitHub Pages source. It demonstrates the admin and tenant workflows in browser storage. The static preview login uses a public demo credential; it is not a production authentication boundary.
+The `docs/` directory is the public website source. It connects to the FastAPI server and PostgreSQL database configured by `render.yaml`.
 
-The static preview is intentionally not a production authentication boundary. For production, deploy the FastAPI backend with a secure `ADMIN_PASSWORD` environment variable and persistent database.
+Create the server and database on Render with this deploy link:
+
+[Deploy Amikas Hostel server](https://render.com/deploy?repo=https://github.com/Bukeni/amikas-hostel)
+
+When Render asks for `ADMIN_PASSWORD`, enter the initial admin password. The default admin username is `admin`. The server creates the primary admin account on first start.
 
 ## Run locally
 
@@ -20,7 +24,7 @@ cp .env.example .env
 uvicorn backend.app:app --reload --port 8000
 ```
 
-Open `http://localhost:8000`. Sign in with the `ADMIN_PASSWORD` from `.env`.
+Open `http://localhost:8000`. Sign in with username `admin` and the `ADMIN_PASSWORD` from `.env`.
 
 ## M-Pesa setup
 
@@ -32,10 +36,10 @@ The callback URL must be reachable from Safaricom. The server records callback r
 
 The included Dockerfile and Compose file provide a deployable container. Use a managed persistent disk or database for production. Before publishing:
 
-- Replace `ADMIN_PASSWORD` and `SESSION_SECRET` with strong secrets.
+- Set `ADMIN_PASSWORD` to the initial admin password and `SESSION_SECRET` to a strong random value.
 - Set `DATABASE_URL` to a persistent PostgreSQL or SQLite file path.
 - Configure M-Pesa credentials and a public HTTPS callback.
 - Put the application behind HTTPS.
 - Back up the database and monitor the service.
 
-The current admin model uses one shared admin password and 8-hour bearer sessions. For multiple staff accounts or role-based access, add identity and authorization before production use.
+Admin accounts use 8-hour bearer sessions. The primary admin can add other administrators and change the primary password from the Admin settings tab.

@@ -13,6 +13,7 @@ class Settings:
     mpesa_passkey: str
     mpesa_callback_url: str
     mpesa_base_url: str
+    cors_origins: list[str]
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -28,4 +29,12 @@ class Settings:
             mpesa_base_url=os.getenv(
                 "MPESA_BASE_URL", "https://sandbox.safaricom.co.ke"
             ),
+            cors_origins=[
+                origin.strip()
+                for origin in os.getenv(
+                    "CORS_ORIGINS",
+                    "http://127.0.0.1:4173,http://localhost:4173",
+                ).split(",")
+                if origin.strip()
+            ],
         )
