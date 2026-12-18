@@ -169,6 +169,7 @@
         <button class="tenant-tab active" data-view="tenant-home">My home</button>
         <button class="tenant-tab" data-view="tenant-rent">Rent & payments</button>
         <button class="tenant-tab" data-view="tenant-notices">Notices</button>
+        <button class="tenant-tab" data-view="tenant-rules">Rules & regulations</button>
         <button class="tenant-tab" data-view="tenant-feedback">Reviews & complaints</button>
       </nav>
       <button class="logout">Log out</button>
@@ -192,6 +193,23 @@
       <section id="tenant-notices" class="tenant-view" hidden>
         <div class="view-heading"><div><p class="eyebrow">UPDATES</p><h2>Hostel notices</h2></div></div>
         <div id="tenant-notice-list" class="notice-grid"></div>
+      </section>
+      <section id="tenant-rules" class="tenant-view" hidden>
+        <div class="view-heading"><div><p class="eyebrow">TENANT AGREEMENT</p><h2>Rules & regulations</h2></div></div>
+        <form id="rules-form" class="panel rules-panel">
+          <h3>Read and accept the hostel terms</h3>
+          <p>You must accept every rule before your tenant account can complete its agreement.</p>
+          <div id="rules-status" class="rules-status"></div>
+          <label class="rule-check"><input name="rent" type="checkbox" required><span><strong>Rent and arrears</strong> I will pay rent by the agreed due date and settle any arrears.</span></label>
+          <label class="rule-check"><input name="room" type="checkbox" required><span><strong>Single-room use</strong> I will not sublet or share my room without management approval.</span></label>
+          <label class="rule-check"><input name="cleanliness" type="checkbox" required><span><strong>Cleanliness</strong> I will keep my room, bathroom and washroom clean.</span></label>
+          <label class="rule-check"><input name="conduct" type="checkbox" required><span><strong>Conduct</strong> I will not use the hostel for illegal activity, smoking or excessive noise.</span></label>
+          <label class="rule-check"><input name="visitors" type="checkbox" required><span><strong>Visitors</strong> I will ensure visitors follow hostel hours and management rules.</span></label>
+          <label class="rule-check"><input name="property" type="checkbox" required><span><strong>Property and safety</strong> I am responsible for my belongings and will keep my room key secure.</span></label>
+          <label class="rule-check"><input name="inspection" type="checkbox" required><span><strong>Inspection</strong> I allow reasonable management inspections for safety or maintenance.</span></label>
+          <label class="rule-check"><input name="notice" type="checkbox" required><span><strong>Release notice</strong> I will follow agreed notice and deposit terms when leaving.</span></label>
+          <button type="submit">Accept all rules and regulations</button>
+        </form>
       </section>
       <section id="tenant-feedback" class="tenant-view" hidden>
         <div class="view-heading"><div><p class="eyebrow">WE LISTEN</p><h2>Reviews and complaints</h2></div></div>

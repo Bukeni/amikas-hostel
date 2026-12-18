@@ -128,6 +128,13 @@ td button.release { background: #fde8e8; color: var(--red); }
 .tenant-welcome { background: linear-gradient(120deg, var(--black), #2d1718); }
 .tenant-welcome .room-badge { display: inline-block; margin-top: 10px; padding: 7px 12px; border: 1px solid #555; border-radius: 999px; color: #ddd; }
 .tenant-welcome strong { color: var(--red); }
+.rules-panel { max-width: 760px; }
+.rules-panel > p { color: var(--muted); line-height: 1.55; }
+.rules-status { margin: 18px 0; }
+.rule-check { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 12px; padding: 15px; margin: 10px 0; border: 1px solid var(--line); border-radius: 9px; background: #faf9f7; font-size: 13px; font-weight: 500; line-height: 1.45; }
+.rule-check input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--red); }
+.rule-check strong { display: block; margin-bottom: 3px; color: var(--ink); }
+.rules-panel button[type="submit"]:disabled { background: #aaa; cursor: not-allowed; }
 .tenant-summary-card { border-top-color: var(--red); }
 #toast { position: fixed; right: 24px; bottom: 24px; z-index: 20; padding: 13px 18px; background: var(--black); color: var(--white); border-left: 4px solid var(--red); border-radius: 8px; opacity: 0; transform: translateY(10px); pointer-events: none; transition: .2s; }
 #toast.show { opacity: 1; transform: translateY(0); }

@@ -282,6 +282,19 @@ def create_tenant_message(
     )
 
 
+@app.post("/api/tenant/terms/accept")
+def accept_tenant_terms(
+    account: TenantAccount = Depends(require_tenant),
+    db: Session = Depends(db_session),
+):
+    tenant = db.get(Tenant, account.tenant_id)
+    if tenant is None:
+        raise HTTPException(status_code=404, detail="Tenant not found.")
+    tenant.terms_accepted_at = datetime.now(timezone.utc)
+    db.commit()
+    return {"accepted": True, "accepted_at": tenant.terms_accepted_at}
+
+
 @app.post("/api/admin/tenants/{tenant_id}/approve")
 def approve_tenant(tenant_id: str, db: Session = Depends(db_session), _admin=Depends(require_admin)):
     tenant = db.get(Tenant, tenant_id)

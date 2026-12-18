@@ -143,6 +143,17 @@ def test_tenant_account_approval_login_and_feedback():
     assert tenant_page.status_code == 200
     assert tenant_page.json()["tenant"]["room_number"] == "3"
 
+    terms = client.post("/api/tenant/terms/accept", headers=tenant_headers)
+    assert terms.status_code == 200
+    assert terms.json()["accepted"] is True
+
+    admin_tenants = client.get("/api/tenants", headers=headers)
+    assert admin_tenants.status_code == 200
+    assert any(
+        item["id"] == tenant_id and item["terms_accepted_at"] is not None
+        for item in admin_tenants.json()
+    )
+
     feedback = client.post(
         "/api/tenant/messages",
         headers=tenant_headers,

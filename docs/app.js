@@ -17,7 +17,7 @@ const seedDemo = () => ({
     ["tenant-3", "Faith Njeri", "0712345680", "34567890", "3", true, "tenant-account-3"],
     ["tenant-4", "John Kamau", "0712345681", "45678901", "4", true, null],
     ["tenant-5", "Mercy Wanjiku", "0712345682", "56789012", "5", true, null],
-  ].map(([id, full_name, phone, id_number, room_number, account_approved, account_id]) => ({
+  ].map(([id, full_name, phone, id_number, room_number, account_approved, account_id], index) => ({
     id,
     full_name,
     phone,
@@ -28,7 +28,7 @@ const seedDemo = () => ({
     move_out_date: null,
     rent_amount: 10000,
     status: "active",
-    terms_accepted_at: "2026-12-01T10:00:00Z",
+    terms_accepted_at: index === 0 ? null : "2026-12-01T10:00:00Z",
     account_approved,
     account_id,
   })),
@@ -256,6 +256,12 @@ const demoApi = async (path, options = {}) => {
     saveDemo(state);
     return { ...message, tenant_name: tenant.full_name, room_number: tenant.room_number };
   }
+  if (path === "/api/tenant/terms/accept" && method === "POST") {
+    const tenant = state.tenants.find(item => item.id === sessionStorage.getItem("amikas-tenant-id"));
+    tenant.terms_accepted_at = new Date().toISOString();
+    saveDemo(state);
+    return { accepted: true, accepted_at: tenant.terms_accepted_at };
+  }
   throw new Error("Preview action is not available.");
 };
 
@@ -424,13 +430,14 @@ const loadAdminTenants = async () => {
   const tenants = await api("/api/tenants");
   renderTable(document.querySelector("#tenant-list"), [
     ["full_name", "Tenant"], ["room_number", "Room"], ["phone", "Phone"],
-    ["status", "Status"], ["approval", "Account approval"], ["action", "Action"],
+    ["status", "Status"], ["approval", "Account approval"], ["terms", "Rules"], ["action", "Action"],
   ], tenants.map(tenant => ({
     full_name: escapeHTML(tenant.full_name),
     room_number: escapeHTML(tenant.room_number),
     phone: escapeHTML(tenant.phone),
     status: statusPill(tenant.status),
     approval: statusPill(tenant.account_approved ? "approved" : "waiting"),
+    terms: statusPill(tenant.terms_accepted_at ? "accepted" : "pending"),
     action: tenant.status === "active"
       ? `${tenant.account_approved ? "" : `<button class="approve" data-approve="${tenant.id}">Approve account</button>`}<button class="release" data-release="${tenant.id}">Release</button>`
       : "Released",
@@ -602,7 +609,34 @@ const refreshTenant = async () => {
   document.querySelector("#tenant-notice-list").innerHTML = data.notices.length
     ? data.notices.map(notice => `<article class="notice-card"><header><div><small>${escapeHTML(notice.audience)}</small><h3>${escapeHTML(notice.title)}</h3></div><small>${new Date(notice.created_at).toLocaleDateString()}</small></header><p>${escapeHTML(notice.body)}</p></article>`).join("")
     : '<div class="empty-state">No notices from management.</div>';
+  const rulesStatus = document.querySelector("#rules-status");
+  const rulesForm = document.querySelector("#rules-form");
+  const rulesAccepted = Boolean(tenant.terms_accepted_at);
+  rulesStatus.innerHTML = rulesAccepted
+    ? '<span class="status-pill approved">Rules accepted</span>'
+    : '<span class="status-pill waiting">Acceptance required</span>';
+  rulesForm.querySelectorAll("input[type=checkbox]").forEach(input => {
+    input.disabled = rulesAccepted;
+    input.checked = rulesAccepted;
+  });
+  rulesForm.querySelector('button[type="submit"]').disabled = rulesAccepted;
 };
+
+document.querySelector("#rules-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const checkboxes = [...event.target.querySelectorAll('input[type="checkbox"]')];
+  if (!checkboxes.every(input => input.checked)) {
+    toast("Please accept every rule.");
+    return;
+  }
+  try {
+    await api("/api/tenant/terms/accept", { method: "POST" });
+    await refreshTenant();
+    toast("Rules and regulations accepted");
+  } catch (error) {
+    toast(error.message);
+  }
+});
 
 document.querySelector("#feedback-form").addEventListener("submit", async event => {
   event.preventDefault();
