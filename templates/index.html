@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Amikas Hostel · Admin & Tenant Portal</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <section id="portal" class="portal">
+    <div class="portal-brand">
+      <p class="eyebrow">AMIKAS HOSTEL</p>
+      <h1>One home.<br><span>Two portals.</span></h1>
+      <p>Manage rooms, rent and residents — or keep up with your hostel account from one secure place.</p>
+      <div class="portal-stats">
+        <div><strong>28</strong><span>single rooms</span></div>
+        <div><strong>24/7</strong><span>resident support</span></div>
+      </div>
+    </div>
+
+    <div class="portal-card">
+      <div class="role-switch" role="tablist">
+        <button class="role-button active" data-role="admin">Admin portal</button>
+        <button class="role-button" data-role="tenant">Tenant portal</button>
+      </div>
+
+      <div id="admin-login" class="role-panel">
+        <p class="eyebrow">ADMIN ACCESS</p>
+        <h2>Welcome back</h2>
+        <p>Manage the hostel, approve tenant accounts and respond to resident messages.</p>
+        <form id="admin-login-form">
+          <label>Admin password
+            <input name="password" type="password" minlength="8" required placeholder="Enter admin password">
+          </label>
+          <button type="submit">Enter admin dashboard</button>
+        </form>
+        <p class="demo-hint">No server configured? Use the interactive preview.</p>
+        <button id="demo-admin" class="text-button" type="button">Open admin preview</button>
+      </div>
+
+      <div id="tenant-login" class="role-panel" hidden>
+        <p class="eyebrow">TENANT ACCESS</p>
+        <h2>Your hostel account</h2>
+        <p>View rent, notices and room details, or send feedback directly to management.</p>
+        <form id="tenant-login-form">
+          <label>Username
+            <input name="username" required placeholder="e.g. amina">
+          </label>
+          <label>Password
+            <input name="password" type="password" minlength="8" required placeholder="Enter password">
+          </label>
+          <button type="submit">Enter tenant portal</button>
+        </form>
+        <div class="account-links">
+          <button id="show-registration" class="text-button" type="button">Create my account</button>
+          <button id="demo-tenant" class="text-button" type="button">Open tenant preview</button>
+        </div>
+        <form id="tenant-registration" class="registration-form" hidden>
+          <h3>Create your tenant account</h3>
+          <p>Use the details supplied by Amikas Hostel. Your account must already be approved by admin.</p>
+          <label>Room number<input name="room_number" required></label>
+          <label>ID number<input name="id_number" required></label>
+          <label>Phone number<input name="phone" required></label>
+          <label>Choose username<input name="username" minlength="3" required></label>
+          <label>Choose password<input name="password" type="password" minlength="8" required></label>
+          <button type="submit">Create account</button>
+        </form>
+      </div>
+      <p id="login-error" class="error"></p>
+    </div>
+  </section>
+
+  <div id="admin-app" class="dashboard" hidden>
+    <aside class="sidebar">
+      <div class="sidebar-brand"><span>A</span><div><strong>AMIKAS</strong><small>Admin console</small></div></div>
+      <nav>
+        <button class="admin-tab active" data-view="admin-overview">Overview</button>
+        <button class="admin-tab" data-view="admin-tenants">Tenants</button>
+        <button class="admin-tab" data-view="admin-rooms">Rooms</button>
+        <button class="admin-tab" data-view="admin-rent">Rent</button>
+        <button class="admin-tab" data-view="admin-messages">Messages <b id="message-count"></b></button>
+        <button class="admin-tab" data-view="admin-notices">Notices</button>
+      </nav>
+      <button class="logout">Log out</button>
+    </aside>
+    <main class="dashboard-main">
+      <header class="dashboard-header">
+        <div><p class="eyebrow">ADMIN PORTAL</p><h1 id="admin-page-title">Overview</h1></div>
+        <div class="admin-chip"><span>AH</span><div><strong>Amikas Admin</strong><small>Management account</small></div></div>
+      </header>
+      <div class="preview-label" hidden>INTERACTIVE PREVIEW · Changes stay in this browser tab</div>
+
+      <section id="admin-overview" class="admin-view">
+        <div class="welcome-card">
+          <div><p>HOSTEL OPERATIONS</p><h2>Good day, Admin.</h2><span>Here is what is happening across Amikas Hostel today.</span></div>
+          <button class="outline-button" data-go="admin-tenants">Admit tenant</button>
+        </div>
+        <div id="admin-metrics" class="metrics"></div>
+        <div class="content-grid">
+          <section class="panel"><div class="panel-title"><div><p class="eyebrow">RECENT</p><h3>Tenant activity</h3></div></div><div id="recent-tenants"></div></section>
+          <section class="panel"><div class="panel-title"><div><p class="eyebrow">INBOX</p><h3>Resident messages</h3></div><button class="text-button" data-go="admin-messages">View all</button></div><div id="recent-messages"></div></section>
+        </div>
+      </section>
+
+      <section id="admin-tenants" class="admin-view" hidden>
+        <div class="view-heading"><div><p class="eyebrow">RESIDENTS</p><h2>Tenant management</h2></div><button id="show-admit">Admit tenant</button></div>
+        <form id="tenant-form" class="panel form-panel" hidden>
+          <h3>Admit a tenant</h3>
+          <div class="form-grid">
+            <label>Full name<input name="full_name" required></label>
+            <label>Phone<input name="phone" required></label>
+            <label>ID number<input name="id_number" required></label>
+            <label>Email<input name="email" type="email"></label>
+            <label>Room number<select name="room_number" required></select></label>
+            <label>Move-in date<input name="move_in_date" type="date" required></label>
+            <label>Monthly rent<input name="rent_amount" type="number" min="1" value="10000" required></label>
+            <label class="check"><input name="terms_accepted" type="checkbox"> Terms accepted</label>
+          </div>
+          <button type="submit">Admit and approve tenant</button>
+        </form>
+        <div id="tenant-list" class="table-panel"></div>
+      </section>
+
+      <section id="admin-rooms" class="admin-view" hidden>
+        <div class="view-heading"><div><p class="eyebrow">28 SINGLE ROOMS</p><h2>Room availability</h2></div><label class="filter-label">Show<select id="room-filter"><option value="all">All rooms</option><option value="available">Available</option><option value="occupied">Occupied</option></select></label></div>
+        <div id="room-grid" class="room-grid"></div>
+      </section>
+
+      <section id="admin-rent" class="admin-view" hidden>
+        <div class="view-heading"><div><p class="eyebrow">PAYMENTS</p><h2>Rent and arrears</h2></div><button id="show-charge">Create rent charge</button></div>
+        <form id="rent-form" class="panel form-panel" hidden>
+          <h3>Create rent charge</h3>
+          <div class="form-grid">
+            <label>Tenant<select name="tenant_id" required></select></label>
+            <label>Period<input name="period" placeholder="2026-12" pattern="\d{4}-\d{2}" required></label>
+            <label>Amount<input name="amount" type="number" min="1" required></label>
+            <label>Due date<input name="due_date" type="date" required></label>
+          </div>
+          <button type="submit">Create charge</button>
+        </form>
+        <div id="charge-list" class="table-panel"></div>
+      </section>
+
+      <section id="admin-messages" class="admin-view" hidden>
+        <div class="view-heading"><div><p class="eyebrow">TENANT INBOX</p><h2>Reviews and complaints</h2></div></div>
+        <div id="message-list" class="message-grid"></div>
+      </section>
+
+      <section id="admin-notices" class="admin-view" hidden>
+        <div class="view-heading"><div><p class="eyebrow">COMMUNICATION</p><h2>Tenant notices</h2></div></div>
+        <form id="notice-form" class="panel form-panel">
+          <h3>Publish a notice</h3>
+          <div class="form-grid">
+            <label>Title<input name="title" required></label>
+            <label>Audience<select name="audience"><option value="all">All tenants</option><option value="tenants">Active tenants</option></select></label>
+            <label class="wide">Message<textarea name="body" rows="4" required></textarea></label>
+          </div>
+          <button type="submit">Publish notice</button>
+        </form>
+        <div id="notice-list" class="notice-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <div id="tenant-app" class="dashboard tenant-dashboard" hidden>
+    <aside class="sidebar">
+      <div class="sidebar-brand"><span>A</span><div><strong>AMIKAS</strong><small>Tenant portal</small></div></div>
+      <nav>
+        <button class="tenant-tab active" data-view="tenant-home">My home</button>
+        <button class="tenant-tab" data-view="tenant-rent">Rent & payments</button>
+        <button class="tenant-tab" data-view="tenant-notices">Notices</button>
+        <button class="tenant-tab" data-view="tenant-feedback">Reviews & complaints</button>
+      </nav>
+      <button class="logout">Log out</button>
+    </aside>
+    <main class="dashboard-main">
+      <header class="dashboard-header">
+        <div><p class="eyebrow">TENANT PORTAL</p><h1 id="tenant-page-title">My home</h1></div>
+        <div class="admin-chip"><span id="tenant-avatar">T</span><div><strong id="tenant-chip-name">Tenant</strong><small id="tenant-chip-room">Room</small></div></div>
+      </header>
+      <div class="preview-label" hidden>INTERACTIVE PREVIEW · Changes stay in this browser tab</div>
+
+      <section id="tenant-home" class="tenant-view">
+        <div id="tenant-welcome" class="welcome-card tenant-welcome"></div>
+        <div id="tenant-summary" class="metrics"></div>
+        <section class="panel"><div class="panel-title"><div><p class="eyebrow">LATEST UPDATE</p><h3>From hostel management</h3></div></div><div id="tenant-latest-notice"></div></section>
+      </section>
+      <section id="tenant-rent" class="tenant-view" hidden>
+        <div class="view-heading"><div><p class="eyebrow">YOUR ACCOUNT</p><h2>Rent & payments</h2></div></div>
+        <div id="tenant-rent-list" class="table-panel"></div>
+      </section>
+      <section id="tenant-notices" class="tenant-view" hidden>
+        <div class="view-heading"><div><p class="eyebrow">UPDATES</p><h2>Hostel notices</h2></div></div>
+        <div id="tenant-notice-list" class="notice-grid"></div>
+      </section>
+      <section id="tenant-feedback" class="tenant-view" hidden>
+        <div class="view-heading"><div><p class="eyebrow">WE LISTEN</p><h2>Reviews and complaints</h2></div></div>
+        <form id="feedback-form" class="panel form-panel">
+          <h3>Send a message to management</h3>
+          <p>Your room number is attached automatically.</p>
+          <div class="form-grid">
+            <label>Type<select name="kind"><option value="complaint">Complaint</option><option value="review">Review</option></select></label>
+            <label>Subject<input name="subject" required></label>
+            <label class="wide">Message<textarea name="message" rows="5" required></textarea></label>
+          </div>
+          <button type="submit">Send to admin</button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" role="status"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

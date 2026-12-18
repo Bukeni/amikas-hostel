@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Amikas Hostel Rules & Terms</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body class="terms-body">
+  <main class="terms-page">
+    <p class="eyebrow">AMIKAS HOSTEL</p>
+    <h1>Rules & Terms of Residence</h1>
+    <p>Every tenant must read and accept these terms before booking or moving into a room.</p>
+    <ol>
+      <li>Rent must be paid by the agreed due date. Late payments may attract an arrears notice.</li>
+      <li>Rooms are for one tenant only. Subletting or overnight guests require prior management approval.</li>
+      <li>Keep the room, bathroom, and washroom clean and report damage promptly.</li>
+      <li>No illegal activity, dangerous equipment, smoking, or excessive noise is allowed.</li>
+      <li>Visitors must follow hostel hours and management rules.</li>
+      <li>Tenants are responsible for their belongings and must keep entry keys secure.</li>
+      <li>Management may inspect rooms with reasonable notice for safety or maintenance.</li>
+      <li>Notice and deposit terms must be agreed before a tenant is released.</li>
+    </ol>
+    <p class="notice">Acceptance is recorded by the hostel administrator during admission or against an existing tenant record.</p>
+    <a class="button" id="back-dashboard" href="/">Back to management dashboard</a>
+  </main>
+  <script>
+    if (location.port === "4173") {
+      document.querySelector("#back-dashboard").href = "/templates/index.html";
+    }
+  </script>
+</body>
+</html>
