@@ -102,6 +102,11 @@ const getDemo = () => {
 
 const saveDemo = (state) => sessionStorage.setItem(demoKey, JSON.stringify(state));
 
+const passwordHash = async (password) => {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(password));
+  return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+};
+
 const escapeHTML = (value) => String(value ?? "")
   .replaceAll("&", "&amp;")
   .replaceAll("<", "&lt;")
@@ -113,7 +118,12 @@ const demoApi = async (path, options = {}) => {
   const method = options.method || "GET";
   const body = options.body ? JSON.parse(options.body) : {};
 
-  if (path === "/api/auth/login") return { access_token: "admin-preview", expires_in: 28800 };
+  if (path === "/api/auth/login") {
+    if (await passwordHash(body.password) !== "9188debfe785850daeec55a741044e45ac5b26400216dc1f3ebe5c711171c77f") {
+      throw new Error("Invalid admin password.");
+    }
+    return { access_token: "admin-preview", expires_in: 28800 };
+  }
   if (path === "/api/tenant/login") {
     const account = state.accounts.find(item => item.username === body.username && item.password === body.password);
     if (!account) throw new Error("Invalid tenant username or password.");

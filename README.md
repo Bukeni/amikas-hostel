@@ -4,7 +4,7 @@ A database-backed hostel management website for 28 single rooms. It supports ten
 
 ## Live static preview
 
-The `docs/` directory is deployed to GitHub Pages by `.github/workflows/pages.yml`. It demonstrates the admin and tenant workflows in browser storage. Configure the `ADMIN_PASSWORD` GitHub Actions secret to activate the preview admin login.
+The `docs/` directory is published as the GitHub Pages source. It demonstrates the admin and tenant workflows in browser storage. The static preview login uses a public demo credential; it is not a production authentication boundary.
 
 The static preview is intentionally not a production authentication boundary. For production, deploy the FastAPI backend with a secure `ADMIN_PASSWORD` environment variable and persistent database.
 
